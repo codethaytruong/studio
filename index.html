@@ -1,16 +1,1570 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" class="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>toan Mr Truong</title>
-  <style>
-    * { margin: 0; padding: 0; }
-    html, body { width: 100%; height: 100%; overflow: hidden; }
-    iframe { position: fixed; top: -42px; left: 0; width: 100%; height: calc(100% + 42px); border: none; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>code thay truong — Studio Quay & Dựng Video Review</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        studio: {
+                            950: '#07090e',
+                            900: '#0d111a',
+                            850: '#131926',
+                            800: '#1a2234',
+                            700: '#253048',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #07090e;
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0d111a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #253048;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #38bdf8;
+        }
+        .stage-grid {
+            background-image: 
+                radial-gradient(circle at 25% 20%, rgba(56, 189, 248, 0.08), transparent 45%),
+                radial-gradient(circle at 80% 80%, rgba(168, 85, 247, 0.08), transparent 45%),
+                radial-gradient(#1e293b 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 24px 24px;
+        }
+        @keyframes pulse-rec {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(1.25); }
+        }
+        .rec-dot {
+            animation: pulse-rec 1.1s infinite ease-in-out;
+        }
+        input[type="range"] {
+            accent-color: #22d3ee;
+        }
+    </style>
 </head>
-<body>
-  <iframe src="https://script.google.com/macros/s/AKfycbyNIhQMbl8cAdfHLd9bmA6Z6c7yRNrWerSICuDvYSU4B8IGDQgVQW4i_XAPE2NCxUjEAA/exec"></iframe>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-cyan-500 selection:text-slate-950">
+
+    <!-- TOP BRAND & 2-STEP NAVIGATION BAR -->
+    <header class="sticky top-0 z-40 bg-studio-900/95 backdrop-blur-md border-b border-slate-800 px-4 py-2.5">
+        <div class="max-w-[1700px] mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand: code thay truong -->
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                    <i data-lucide="code-2" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <span class="font-mono font-extrabold text-base sm:text-lg tracking-tight bg-gradient-to-r from-cyan-300 via-sky-300 to-indigo-400 bg-clip-text text-transparent">
+                        &lt;code thay truong/&gt;
+                    </span>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">Quay màn hình review app & dựng video nhanh</p>
+                </div>
+            </div>
+
+            <!-- 2-Step Workflow Switcher -->
+            <div class="flex items-center bg-studio-950 p-1 rounded-2xl border border-slate-800 shadow-inner">
+                <button id="step-btn-1" onclick="switchWorkspaceStep(1)" class="flex items-center gap-2 px-4 py-1.5 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-xs font-bold transition">
+                    <span class="w-5 h-5 rounded-full bg-cyan-500 text-slate-950 font-black flex items-center justify-center text-[11px]">1</span>
+                    <span>Quay & Ghi Âm</span>
+                </button>
+                <div class="w-4 h-[1px] bg-slate-700 mx-1"></div>
+                <button id="step-btn-2" onclick="switchWorkspaceStep(2)" class="flex items-center gap-2 px-4 py-1.5 rounded-xl text-slate-400 hover:text-slate-200 text-xs font-bold transition">
+                    <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-300 font-black flex items-center justify-center text-[11px]">2</span>
+                    <span>Sửa Video (Cắt • Intro • Chữ)</span>
+                </button>
+            </div>
+
+            <!-- Right Actions -->
+            <div class="flex items-center gap-2">
+                <!-- Live Recording Timer -->
+                <div id="rec-status-pill" class="hidden items-center gap-2 px-3 py-1.5 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-mono font-bold">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500 rec-dot"></span>
+                    <span>ĐANG QUAY</span>
+                    <span id="rec-timer">00:00</span>
+                </div>
+
+                <button onclick="downloadStandaloneHtml()" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-studio-800 hover:bg-studio-700 text-cyan-300 border border-slate-700 text-xs font-semibold transition" title="Tải file index.html để chạy trực tiếp trên Chrome hoặc up GitHub Pages">
+                    <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i>
+                    <span>Tải File Web</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- STEP 1: SIMPLE SCREEN & CHROME RECORDING WORKSPACE                    -->
+    <!-- ===================================================================== -->
+    <main id="workspace-step-1" class="flex-1 w-full max-w-[1750px] mx-auto p-3 flex flex-col lg:flex-row gap-3 items-stretch">
+
+        <!-- Left 1/3 Fixed Control Panel -->
+        <aside id="step1-left-panel" class="w-full lg:w-1/3 xl:w-[32%] shrink-0 bg-studio-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-4 shadow-xl">
+            <div class="flex flex-col gap-3">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-300 flex items-center gap-2">
+                        <i data-lucide="sliders" class="w-4 h-4"></i>
+                        <span>Bảng Điều Khiển Quay</span>
+                    </span>
+                    <span class="text-[11px] font-mono text-slate-400">Bước 1 / 2</span>
+                </div>
+
+                <!-- 1. Choose Chrome / Virtual Chrome -->
+                <div class="flex flex-col gap-2">
+                    <label class="text-[11px] font-semibold text-slate-400">Bước 1: Chọn nguồn hình muốn review</label>
+                    <button id="btn-choose-chrome" onclick="selectChromeScreen()" class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-bold text-xs shadow-lg shadow-cyan-600/20 transition">
+                        <i data-lucide="chrome" class="w-4 h-4"></i>
+                        <span id="choose-screen-label">1. Chọn Cửa Sổ / Tab Chrome</span>
+                    </button>
+
+                    <button id="btn-virtual-chrome" onclick="toggleVirtualChrome()" class="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 text-blue-300 border border-slate-700 font-semibold text-xs transition" title="Mở trình duyệt Chrome giả lập ngay tại khung bên phải">
+                        <i data-lucide="globe" class="w-4 h-4 text-blue-400"></i>
+                        <span id="vchrome-toggle-label">Mở Trình Duyệt Chrome Ảo</span>
+                    </button>
+                </div>
+
+                <!-- 2. Audio & Webcam -->
+                <div class="flex flex-col gap-2 pt-1 border-t border-slate-800/80">
+                    <label class="text-[11px] font-semibold text-slate-400">Bước 2: Âm thanh & Camera góc màn hình</label>
+                    <button id="btn-toggle-mic" onclick="toggleMicrophone()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 text-slate-200 border border-slate-700 font-semibold text-xs transition">
+                        <span class="flex items-center gap-2">
+                            <i data-lucide="mic" class="w-4 h-4 text-emerald-400"></i>
+                            <span id="mic-btn-label">Ghi Âm Mic: Tắt</span>
+                        </span>
+                        <span class="w-14 h-2 bg-studio-950 rounded-full overflow-hidden border border-slate-700">
+                            <span id="mic-vu-bar" class="block h-full w-0 bg-emerald-400 transition-all duration-75"></span>
+                        </span>
+                    </button>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btn-toggle-cam" onclick="toggleWebcam()" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 text-slate-200 border border-slate-700 font-semibold text-xs transition">
+                            <i data-lucide="camera" class="w-4 h-4 text-purple-400"></i>
+                            <span id="cam-btn-label">Webcam: Tắt</span>
+                        </button>
+
+                        <button onclick="toggleFullScreenStage()" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 text-cyan-300 border border-slate-700 font-semibold text-xs transition" title="Phóng to khung làm việc bên phải tràn màn hình">
+                            <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                            <span id="fs-btn-label">Full Màn</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Start / Recording Status Box -->
+            <div class="pt-3 border-t border-slate-800 flex flex-col gap-2">
+                <button id="btn-start-record" onclick="startStep1Recording()" class="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 text-white font-extrabold text-sm shadow-lg shadow-rose-600/30 transition">
+                    <i data-lucide="circle-dot" class="w-4 h-4"></i>
+                    <span>2. Bắt Đầu Quay</span>
+                </button>
+
+                <!-- Shown quietly on left panel while recording (hidden on right screen) -->
+                <div id="left-recording-guide" class="hidden flex-col gap-2 bg-rose-500/10 border border-rose-500/30 rounded-xl p-3 text-center">
+                    <p class="text-[11px] text-rose-200 font-medium">Đang ghi hình sạch 100% khung bên phải (đã ẩn nút quay trên màn hình).</p>
+                    <button id="btn-stop-record" onclick="stopStep1Recording()" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow-lg shadow-rose-600/30 transition">
+                        <i data-lucide="square" class="w-3.5 h-3.5 fill-current"></i>
+                        <span>Dừng Quay & Sửa Video →</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Right 2/3 Fixed Capture Screen Viewport -->
+        <section id="stage-viewport" class="relative w-full lg:w-2/3 xl:w-[68%] flex-1 bg-studio-900 border border-slate-800 rounded-2xl stage-grid flex items-center justify-center p-2 sm:p-3 min-h-[520px] lg:min-h-[calc(100vh-92px)] overflow-hidden select-none shadow-2xl">
+            <canvas id="capture-canvas" class="max-w-full max-h-[calc(100vh-115px)] rounded-xl shadow-2xl border border-slate-700/80 cursor-grab active:cursor-grabbing"></canvas>
+
+            <!-- Virtual Chrome Browser Overlay (Inside Right 2/3 Screen) -->
+            <div id="virtual-chrome-window" class="hidden absolute inset-2 sm:inset-3 bg-slate-900 rounded-xl border border-slate-600 shadow-2xl flex flex-col overflow-hidden z-10">
+                <!-- Chrome Tab Bar -->
+                <div class="bg-[#202124] px-3 pt-2 pb-0 flex items-end justify-between gap-2 select-none shrink-0">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="flex items-center gap-1.5 pb-2 pr-1">
+                            <button type="button" onclick="toggleVirtualChrome()" class="w-3 h-3 rounded-full bg-rose-500 hover:bg-rose-400" title="Đóng Chrome Ảo"></button>
+                            <button type="button" onclick="toggleFullScreenStage()" class="w-3 h-3 rounded-full bg-amber-400 hover:bg-amber-300"></button>
+                            <button type="button" onclick="toggleFullScreenStage()" class="w-3 h-3 rounded-full bg-emerald-500 hover:bg-emerald-400"></button>
+                        </div>
+                        <div class="bg-[#323639] text-slate-100 text-[11px] font-medium px-3 py-1.5 rounded-t-lg flex items-center gap-2 max-w-[260px]">
+                            <i data-lucide="globe" class="w-3 h-3 text-cyan-400 shrink-0"></i>
+                            <span id="vb-tab-title" class="truncate">codethaytruong.github.io</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 pb-1.5">
+                        <button type="button" onclick="toggleFullScreenStage()" class="px-2.5 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-[10px] font-bold flex items-center gap-1">
+                            <i data-lucide="maximize-2" class="w-3 h-3"></i>
+                            <span>Full Màn</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Chrome Address Bar -->
+                <div class="bg-[#323639] px-3 py-1.5 flex items-center gap-2 border-b border-slate-700 shrink-0">
+                    <button type="button" onclick="reloadVirtualChrome()" class="p-1.5 rounded-full hover:bg-slate-600/50 text-slate-300" title="Tải lại">
+                        <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <form onsubmit="navigateVirtualChrome(event)" class="flex-1 flex items-center bg-[#202124] rounded-full px-3 py-1 border border-slate-600/60 focus-within:border-cyan-400">
+                        <i data-lucide="lock" class="w-3 h-3 text-emerald-400 mr-2 shrink-0"></i>
+                        <input type="text" id="vb-url-input" value="https://codethaytruong.github.io/sgk3d" class="w-full bg-transparent text-xs font-mono text-slate-100 focus:outline-none" placeholder="Nhập đường link web/app...">
+                    </form>
+                    <button type="button" id="btn-bind-vb-tab" onclick="bindVirtualChromeTab()" class="px-3 py-1 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold flex items-center gap-1.5 shrink-0 transition">
+                        <i data-lucide="scan-eye" class="w-3.5 h-3.5"></i>
+                        <span id="vb-bind-label">Bắt Hình Tab Này</span>
+                    </button>
+                    <button type="button" onclick="window.open(state.vbUrl, '_blank')" class="p-1.5 rounded-full hover:bg-slate-600/50 text-slate-300" title="Mở tab mới">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <!-- Webpage Frame -->
+                <div class="relative flex-1 bg-white overflow-hidden">
+                    <iframe id="vb-iframe" src="https://codethaytruong.github.io/sgk3d" class="w-full h-full border-0 bg-white" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+                </div>
+            </div>
+
+            <!-- Discreet Tiny Stop Trigger in Full-Screen Mode (Auto-fades so no record button blocks screen) -->
+            <button type="button" id="fs-discreet-stop" onclick="stopStep1Recording()" title="Bấm để Dừng Quay & Sửa Video (hoặc nhấn phím Esc)" class="hidden fixed top-3 right-3 z-50 w-7 h-7 rounded-full bg-rose-600/80 hover:bg-rose-500 opacity-35 hover:opacity-100 transition-opacity items-center justify-center shadow-lg">
+                <span class="w-2.5 h-2.5 rounded-sm bg-white"></span>
+            </button>
+
+            <!-- Floating Mini Controls when in Full-Screen Mode (Hidden automatically while recording) -->
+            <div id="fs-floating-bar" class="hidden fixed bottom-4 right-4 z-50 items-center gap-2 bg-studio-900/95 backdrop-blur-md border border-slate-700 px-3.5 py-2 rounded-full shadow-2xl">
+                <button type="button" id="fs-rec-btn" onclick="startStep1Recording()" class="px-3.5 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1">
+                    <i data-lucide="circle-dot" class="w-3.5 h-3.5"></i>
+                    <span>Quay</span>
+                </button>
+                <button type="button" onclick="toggleMicrophone()" class="p-1.5 rounded-full bg-studio-800 hover:bg-studio-700 text-emerald-300 border border-slate-700" title="Bật/Tắt Mic">
+                    <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" onclick="toggleFullScreenStage()" class="px-3 py-1.5 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-bold flex items-center gap-1">
+                    <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+                    <span>Thu Nhỏ</span>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- STEP 2: POST-PRODUCTION VIDEO EDITOR (TRIM, INTRO, MUSIC, TEXT, EXPORT)-->
+    <!-- ===================================================================== -->
+    <main id="workspace-step-2" class="hidden flex-1 w-full max-w-[1700px] mx-auto p-3 flex-col lg:flex-row gap-4 items-stretch">
+
+        <!-- Left / Center: Video Preview & Trim Timeline -->
+        <section class="flex-1 min-w-0 flex flex-col gap-3">
+            <!-- Editor Preview Monitor -->
+            <div class="bg-studio-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
+                <div class="px-4 py-2.5 bg-studio-850 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                        <span class="font-bold text-slate-200">Xem Trước Bản Dựng Hoàn Chỉnh</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-studio-800 hover:bg-studio-700 text-slate-300 border border-slate-700 text-[11px] font-semibold cursor-pointer transition">
+                            <i data-lucide="upload" class="w-3 h-3 text-amber-400"></i>
+                            <span>Nạp Video Khác Để Sửa</span>
+                            <input type="file" accept="video/*" onchange="importExternalVideoToEditor(event)" class="hidden">
+                        </label>
+                        <button onclick="switchWorkspaceStep(1)" class="px-2.5 py-1 rounded-lg bg-studio-800 hover:bg-studio-700 text-cyan-300 border border-slate-700 text-[11px] font-semibold">
+                            ← Quay Lại Bước 1
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Composite Preview Canvas in Editor -->
+                <div class="relative bg-slate-950 flex items-center justify-center p-3 min-h-[340px] sm:min-h-[430px]">
+                    <canvas id="editor-canvas" class="max-w-full max-h-[460px] rounded-xl border border-slate-800 shadow-2xl"></canvas>
+
+                    <!-- Rendering Progress Overlay -->
+                    <div id="render-progress-overlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center p-6 z-20">
+                        <div class="w-12 h-12 rounded-2xl bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center mb-3 animate-pulse">
+                            <i data-lucide="film" class="w-6 h-6 text-cyan-400"></i>
+                        </div>
+                        <h3 class="text-sm font-bold text-white mb-1">Đang Xuất Video Hoàn Chỉnh...</h3>
+                        <p id="render-status-detail" class="text-xs text-slate-400 mb-3">Đang ghép Intro, đoạn cắt và chữ nổi...</p>
+                        <div class="w-64 h-2.5 bg-studio-800 rounded-full overflow-hidden border border-slate-700">
+                            <div id="render-progress-bar" class="h-full w-0 bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-150"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Playback & Trim Timeline Controls -->
+                <div class="p-4 bg-studio-850 border-t border-slate-800 flex flex-col gap-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <button id="btn-editor-play" onclick="toggleEditorPlayback()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow transition">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                <span id="editor-play-label">Phát Thử Bản Dựng</span>
+                            </button>
+                            <button onclick="previewEditorIntroOnly()" class="px-3 py-2 rounded-xl bg-studio-800 hover:bg-studio-700 text-cyan-300 border border-slate-700 text-xs font-semibold">
+                                Xem Thử Intro
+                            </button>
+                        </div>
+                        <div class="text-xs font-mono text-slate-300">
+                            Thời lượng gốc: <span id="ed-raw-duration" class="text-cyan-300 font-bold">00:00</span> • Sau cắt: <span id="ed-trimmed-duration" class="text-emerald-300 font-bold">00:00</span>
+                        </div>
+                    </div>
+
+                    <!-- Trim Start & Trim End Sliders -->
+                    <div class="bg-studio-900 border border-slate-800 rounded-xl p-3 flex flex-col gap-2.5">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-bold text-amber-300 flex items-center gap-1.5">
+                                <i data-lucide="scissors" class="w-3.5 h-3.5"></i>
+                                <span>Cắt Bớt Đoạn Thừa Đầu / Cuối Video</span>
+                            </span>
+                            <button onclick="resetTrimRange()" class="text-[11px] text-slate-400 hover:text-white underline">Đặt lại gốc</button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px]">
+                            <div>
+                                <div class="flex justify-between text-slate-400 mb-1">
+                                    <span>Điểm bắt đầu (Cắt đầu):</span>
+                                    <span id="trim-start-label" class="font-mono text-cyan-300 font-bold">0.0s</span>
+                                </div>
+                                <input type="range" id="trim-start-slider" min="0" max="100" step="0.1" value="0" oninput="onTrimSliderChange('start')" class="w-full h-1.5 bg-studio-800 rounded-lg cursor-pointer">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-slate-400 mb-1">
+                                    <span>Điểm kết thúc (Cắt cuối):</span>
+                                    <span id="trim-end-label" class="font-mono text-rose-300 font-bold">0.0s</span>
+                                </div>
+                                <input type="range" id="trim-end-slider" min="0" max="100" step="0.1" value="100" oninput="onTrimSliderChange('end')" class="w-full h-1.5 bg-studio-800 rounded-lg cursor-pointer">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Final Exported Video Download Box -->
+            <div id="final-export-box" class="hidden bg-gradient-to-r from-studio-900 to-studio-850 border border-emerald-500/50 rounded-2xl p-4 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                        <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">Video Hoàn Chỉnh Đã Xuất Xong!</h4>
+                        <p id="final-export-meta" class="text-[11px] text-slate-400 font-mono">code-thay-truong-final.webm</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <a id="btn-download-final" download="code-thay-truong-review.webm" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/25 transition cursor-pointer">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Tải Video Về Máy</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right: Post-Production Customization Panel (Intro, Music, Text Overlay, AI Voice) -->
+        <aside class="w-full lg:w-[410px] shrink-0 flex flex-col gap-3">
+
+            <!-- 1. Optional Intro Card -->
+            <div class="bg-studio-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3 shadow-xl">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-cyan-400"></i>
+                        <span>1. Thêm Intro Mở Đầu</span>
+                    </h3>
+                    <label class="flex items-center gap-1.5 text-xs font-semibold text-cyan-300 cursor-pointer">
+                        <input type="checkbox" id="ed-enable-intro" checked class="w-4 h-4 rounded accent-cyan-400">
+                        <span>Bật Intro</span>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+                    <button onclick="selectEditorIntro('neon')" data-tpl="neon" class="ed-intro-btn py-1.5 px-2 rounded-xl bg-cyan-500/20 border border-cyan-400 text-cyan-200 font-semibold">Tech Neon</button>
+                    <button onclick="selectEditorIntro('minimal')" data-tpl="minimal" class="ed-intro-btn py-1.5 px-2 rounded-xl bg-studio-800 border border-slate-700 text-slate-400">Minimal</button>
+                    <button onclick="selectEditorIntro('terminal')" data-tpl="terminal" class="ed-intro-btn py-1.5 px-2 rounded-xl bg-studio-800 border border-slate-700 text-slate-400">Dev Code</button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input type="text" id="ed-intro-title" value="CODE THAY TRUONG" placeholder="Tiêu đề chính..." class="bg-studio-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-cyan-500">
+                    <input type="text" id="ed-intro-sub" value="REVIEW APP MỚI" placeholder="Phụ đề..." class="bg-studio-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-cyan-300 focus:outline-none focus:border-cyan-500">
+                </div>
+
+                <div class="flex items-center justify-between text-xs text-slate-400">
+                    <span>Thời lượng Intro</span>
+                    <select id="ed-intro-duration" class="bg-studio-800 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-200 font-mono">
+                        <option value="3">3 Giây</option>
+                        <option value="4" selected>4 Giây</option>
+                        <option value="5">5 Giây</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 2. Background Music / Intro Music Card -->
+            <div class="bg-studio-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3 shadow-xl">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+                        <i data-lucide="music" class="w-4 h-4 text-pink-400"></i>
+                        <span>2. Nhạc Dạo & Nhạc Nền</span>
+                    </h3>
+                    <label class="flex items-center gap-1.5 text-xs font-semibold text-pink-300 cursor-pointer">
+                        <input type="checkbox" id="ed-enable-music" checked class="w-4 h-4 rounded accent-pink-400">
+                        <span>Bật Nhạc</span>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                    <button onclick="selectEditorTrack('tech_upbeat')" data-track="tech_upbeat" class="ed-track-btn py-1.5 px-2.5 rounded-xl bg-pink-500/20 border border-pink-400 text-pink-200 font-semibold text-left truncate">⚡ Tech Upbeat</button>
+                    <button onclick="selectEditorTrack('lofi_chill')" data-track="lofi_chill" class="ed-track-btn py-1.5 px-2.5 rounded-xl bg-studio-800 border border-slate-700 text-slate-400 text-left truncate">☕ Lo-Fi Review</button>
+                </div>
+
+                <div class="flex items-center justify-between gap-2">
+                    <label class="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 border border-slate-700 text-[11px] text-slate-300 cursor-pointer">
+                        <i data-lucide="upload" class="w-3.5 h-3.5 text-pink-400"></i>
+                        <span id="ed-music-file-label" class="truncate">Chọn file nhạc MP3/WAV...</span>
+                        <input type="file" accept="audio/*" onchange="loadEditorCustomMusic(event)" class="hidden">
+                    </label>
+                    <label class="flex items-center gap-1 text-[11px] text-slate-300 shrink-0 cursor-pointer">
+                        <input type="checkbox" id="ed-music-full-bg" checked class="rounded accent-pink-400">
+                        <span>Chạy xuyên suốt</span>
+                    </label>
+                </div>
+
+                <div class="text-[11px]">
+                    <div class="flex justify-between text-slate-400 mb-1">
+                        <span>Âm lượng nhạc nền</span>
+                        <span id="ed-music-vol-text" class="font-mono text-pink-300">35%</span>
+                    </div>
+                    <input type="range" id="ed-music-vol" min="0" max="100" value="35" oninput="document.getElementById('ed-music-vol-text').textContent = this.value + '%'" class="w-full h-1.5 bg-studio-800 rounded-lg cursor-pointer">
+                </div>
+            </div>
+
+            <!-- 3. Text Overlay & Brand Watermark Card -->
+            <div class="bg-studio-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3 shadow-xl">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+                        <i data-lucide="type" class="w-4 h-4 text-amber-400"></i>
+                        <span>3. Chèn Chữ & Nhãn Kênh</span>
+                    </h3>
+                    <label class="flex items-center gap-1.5 text-xs font-semibold text-emerald-300 cursor-pointer">
+                        <input type="checkbox" id="ed-enable-watermark" checked class="w-4 h-4 rounded accent-emerald-400">
+                        <span>Nhãn &lt;code thay truong/&gt;</span>
+                    </label>
+                </div>
+
+                <input type="text" id="ed-overlay-text" placeholder="Nhập dòng chữ muốn chèn lên video (VD: Bước 1: Đăng nhập app)..." class="w-full bg-studio-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                    <select id="ed-text-position" class="bg-studio-800 border border-slate-700 rounded-xl px-2.5 py-2 text-slate-200 focus:outline-none">
+                        <option value="bottom-center" selected>Vị trí: Dưới giữa</option>
+                        <option value="top-center">Vị trí: Trên giữa</option>
+                        <option value="top-left">Vị trí: Góc trên trái</option>
+                    </select>
+                    <select id="ed-text-style" class="bg-studio-800 border border-slate-700 rounded-xl px-2.5 py-2 text-slate-200 focus:outline-none">
+                        <option value="banner" selected>Kiểu: Nền tối chữ sáng</option>
+                        <option value="cyan">Kiểu: Nổi bật Cyan</option>
+                        <option value="amber">Kiểu: Nhấn mạnh Vàng</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 4. Export Master Button -->
+            <div class="bg-studio-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-2.5 shadow-xl">
+                <button onclick="renderAndExportFinalVideo()" id="btn-export-master" class="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-sm shadow-lg shadow-emerald-500/25 transition active:scale-98">
+                    <i data-lucide="wand-2" class="w-5 h-5"></i>
+                    <span>Kết Xuất Video Hoàn Chỉnh</span>
+                </button>
+                <a id="btn-download-raw-direct" download="code-thay-truong-raw.webm" class="hidden w-full text-center py-2 px-3 rounded-xl bg-studio-800 hover:bg-studio-700 text-slate-300 border border-slate-700 text-[11px] font-semibold cursor-pointer">
+                    Tải nhanh bản quay gốc (Không cần ghép thêm)
+                </a>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+    <!-- Hidden Offscreen Media Elements -->
+    <video id="raw-screen-video" autoplay playsinline muted class="hidden"></video>
+    <video id="raw-webcam-video" autoplay playsinline muted class="hidden"></video>
+    <video id="editor-source-video" playsinline class="hidden"></video>
+    <audio id="editor-custom-audio" crossorigin="anonymous" class="hidden"></audio>
+
+    <script>
+        // Polyfill roundRect
+        if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+            CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, radii) {
+                let r = typeof radii === 'number' ? radii : (Array.isArray(radii) ? radii[0] : 0);
+                r = Math.max(0, Math.min(r, Math.min(Math.abs(w), Math.abs(h)) / 2));
+                this.moveTo(x + r, y);
+                this.arcTo(x + w, y, x + w, y + h, r);
+                this.arcTo(x + w, y + h, x, y + h, r);
+                this.arcTo(x, y + h, x, y, r);
+                this.arcTo(x, y, x + w, y, r);
+                this.closePath();
+                return this;
+            };
+        }
+
+        if (window.lucide) lucide.createIcons();
+
+        // =========================================================================
+        // GLOBAL APPLICATION STATE
+        // =========================================================================
+        const state = {
+            step: 1,
+            fullScreen: false,
+
+            // Step 1 Capture State
+            screenStream: null,
+            webcamStream: null,
+            micStream: null,
+            virtualChromeActive: false,
+            vbUrl: 'https://codethaytruong.github.io/sgk3d',
+
+            pip: {
+                xRatio: 0.87,
+                yRatio: 0.80,
+                sizeRatio: 0.20,
+                dragging: false,
+                offsetX: 0,
+                offsetY: 0
+            },
+
+            recording: {
+                active: false,
+                recorder: null,
+                chunks: [],
+                startTime: 0,
+                timerId: null
+            },
+
+            // Step 2 Post-Production Editor State
+            editor: {
+                rawBlobUrl: null,
+                durationSec: 0,
+                trimStart: 0,
+                trimEnd: 0,
+                introTemplate: 'neon',
+                musicTrack: 'tech_upbeat',
+                customMusicUrl: null,
+                isPlayingPreview: false,
+                previewIntroActive: false,
+                previewIntroStart: 0,
+                isExporting: false
+            },
+
+            audio: {
+                ctx: null,
+                dest: null,
+                micGain: null,
+                sysGain: null,
+                analyser: null
+            }
+        };
+
+        const captureCanvas = document.getElementById('capture-canvas');
+        const capCtx = captureCanvas.getContext('2d');
+        captureCanvas.width = 1920;
+        captureCanvas.height = 1080;
+
+        const editorCanvas = document.getElementById('editor-canvas');
+        const edCtx = editorCanvas.getContext('2d');
+        editorCanvas.width = 1920;
+        editorCanvas.height = 1080;
+
+        const rawScreenVideo = document.getElementById('raw-screen-video');
+        const rawWebcamVideo = document.getElementById('raw-webcam-video');
+        const editorSourceVideo = document.getElementById('editor-source-video');
+        const editorCustomAudio = document.getElementById('editor-custom-audio');
+
+        // =========================================================================
+        // NOTIFICATIONS & STEP SWITCHER
+        // =========================================================================
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toast-container');
+            const styles = {
+                info: 'bg-studio-850 border-cyan-500/50 text-cyan-200',
+                success: 'bg-studio-850 border-emerald-500/50 text-emerald-200',
+                warning: 'bg-studio-850 border-amber-500/50 text-amber-200',
+                error: 'bg-studio-850 border-rose-500/50 text-rose-200'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-2xl text-xs font-medium backdrop-blur-md transition-all ${styles[type] || styles.info}`;
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 3600);
+        }
+
+        function switchWorkspaceStep(stepNum) {
+            state.step = stepNum;
+            const s1 = document.getElementById('workspace-step-1');
+            const s2 = document.getElementById('workspace-step-2');
+            const b1 = document.getElementById('step-btn-1');
+            const b2 = document.getElementById('step-btn-2');
+
+            if (stepNum === 1) {
+                s1.classList.remove('hidden');
+                s1.classList.add('flex');
+                s2.classList.add('hidden');
+                s2.classList.remove('flex');
+                b1.className = 'flex items-center gap-2 px-4 py-1.5 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-xs font-bold transition';
+                b2.className = 'flex items-center gap-2 px-4 py-1.5 rounded-xl text-slate-400 hover:text-slate-200 text-xs font-bold transition';
+            } else {
+                if (state.fullScreen) toggleFullScreenStage();
+                s1.classList.add('hidden');
+                s1.classList.remove('flex');
+                s2.classList.remove('hidden');
+                s2.classList.add('flex');
+                b2.className = 'flex items-center gap-2 px-4 py-1.5 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-xs font-bold transition';
+                b1.className = 'flex items-center gap-2 px-4 py-1.5 rounded-xl text-slate-400 hover:text-slate-200 text-xs font-bold transition';
+            }
+        }
+
+        function downloadStandaloneHtml() {
+            const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'index.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Đã tải file index.html! Mở trực tiếp trên Chrome để sử dụng đầy đủ.', 'success');
+        }
+
+        // =========================================================================
+        // STEP 1: CHOOSE CHROME / SCREEN, MIC, WEBCAM & FULLSCREEN
+        // =========================================================================
+        function ensureAudioMixer() {
+            if (!state.audio.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                state.audio.ctx = new AudioCtx();
+                state.audio.dest = state.audio.ctx.createMediaStreamDestination();
+                state.audio.micGain = state.audio.ctx.createGain();
+                state.audio.sysGain = state.audio.ctx.createGain();
+                state.audio.analyser = state.audio.ctx.createAnalyser();
+                state.audio.analyser.fftSize = 128;
+
+                state.audio.micGain.connect(state.audio.dest);
+                state.audio.micGain.connect(state.audio.analyser);
+                state.audio.sysGain.connect(state.audio.dest);
+            }
+            if (state.audio.ctx.state === 'suspended') state.audio.ctx.resume();
+        }
+
+        async function selectChromeScreen() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+                showToast('Môi trường nhúng đang khóa chọn màn hình. Đã bật Chrome Ảo hoặc tải file về chạy trực tiếp trên Chrome!', 'warning');
+                toggleVirtualChrome();
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getDisplayMedia({
+                    video: { frameRate: { ideal: 60 }, cursor: 'always' },
+                    audio: true
+                });
+
+                if (state.screenStream) state.screenStream.getTracks().forEach(t => t.stop());
+                state.screenStream = stream;
+                rawScreenVideo.srcObject = stream;
+                await rawScreenVideo.play();
+
+                const audioTracks = stream.getAudioTracks();
+                if (audioTracks.length > 0) {
+                    ensureAudioMixer();
+                    const sysSrc = state.audio.ctx.createMediaStreamSource(new MediaStream([audioTracks[0]]));
+                    sysSrc.connect(state.audio.sysGain);
+                }
+
+                document.getElementById('choose-screen-label').textContent = 'Đã Chọn Chrome ✓ (Đổi)';
+                showToast('Đã kết nối màn hình Chrome! Hãy bật Mic và bấm "Bắt Đầu Quay".', 'success');
+
+                stream.getVideoTracks()[0].onended = () => {
+                    state.screenStream = null;
+                    rawScreenVideo.srcObject = null;
+                    document.getElementById('choose-screen-label').textContent = '1. Chọn Cửa Sổ / Tab Chrome';
+                };
+            } catch (err) {
+                const blocked = err && (err.name === 'NotAllowedError' || String(err.message).toLowerCase().includes('disallowed'));
+                if (blocked) {
+                    showToast('Khung Preview của chat đang khóa quyền quay màn hình. Hãy bấm "Tải File Web" ở góc trên cùng rồi mở trực tiếp trên Chrome!', 'error');
+                    if (!state.virtualChromeActive) toggleVirtualChrome();
+                } else {
+                    showToast('Đã hủy chọn cửa sổ Chrome.', 'info');
+                }
+            }
+        }
+
+        // Virtual Chrome Browser (Optional Helper)
+        function toggleVirtualChrome() {
+            state.virtualChromeActive = !state.virtualChromeActive;
+            const win = document.getElementById('virtual-chrome-window');
+            const lbl = document.getElementById('vchrome-toggle-label');
+            if (state.virtualChromeActive) {
+                win.classList.remove('hidden');
+                lbl.textContent = 'Đóng Chrome Ảo';
+            } else {
+                win.classList.add('hidden');
+                lbl.textContent = 'Mở Trình Duyệt Chrome Ảo';
+            }
+        }
+
+        function navigateVirtualChrome(e) {
+            e.preventDefault();
+            let raw = document.getElementById('vb-url-input').value.trim();
+            if (!raw) return;
+            if (!/^https?:\/\//i.test(raw)) raw = 'https://' + raw;
+            state.vbUrl = raw;
+            document.getElementById('vb-url-input').value = raw;
+            try { document.getElementById('vb-tab-title').textContent = new URL(raw).hostname; } catch {}
+            document.getElementById('vb-iframe').src = raw;
+        }
+
+        function reloadVirtualChrome() {
+            document.getElementById('vb-iframe').src = state.vbUrl;
+        }
+
+        async function bindVirtualChromeTab() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+                showToast('Hãy mở file web trực tiếp trên Chrome để dùng tính năng bắt hình Tab này.', 'warning');
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getDisplayMedia({
+                    video: { frameRate: { ideal: 60 }, cursor: 'always' },
+                    audio: true,
+                    preferCurrentTab: true,
+                    selfBrowserSurface: 'include'
+                });
+                const track = stream.getVideoTracks()[0];
+                const el = document.getElementById('virtual-chrome-window');
+                if (window.CropTarget && CropTarget.fromElement && track && track.cropTo) {
+                    try {
+                        const target = await CropTarget.fromElement(el);
+                        await track.cropTo(target);
+                    } catch {}
+                }
+                state.screenStream = stream;
+                rawScreenVideo.srcObject = stream;
+                await rawScreenVideo.play();
+                document.getElementById('vb-bind-label').textContent = 'Đã Bắt Hình ✓';
+                document.getElementById('btn-bind-vb-tab').className = 'px-3 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-bold flex items-center gap-1.5 shrink-0';
+                showToast('Đã bắt hình nội dung Chrome Ảo! Bấm "Bắt Đầu Quay" ngay.', 'success');
+            } catch {
+                showToast('Không thể bắt hình Tab trong môi trường nhúng. Hãy mở file HTML trên Chrome độc lập.', 'error');
+            }
+        }
+
+        async function toggleMicrophone() {
+            if (state.micStream) {
+                state.micStream.getTracks().forEach(t => t.stop());
+                state.micStream = null;
+                document.getElementById('mic-btn-label').textContent = 'Ghi Âm Mic: Tắt';
+                document.getElementById('mic-vu-bar').style.width = '0%';
+                return;
+            }
+            try {
+                ensureAudioMixer();
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    audio: { echoCancellation: true, noiseSuppression: true }
+                });
+                state.micStream = stream;
+                const src = state.audio.ctx.createMediaStreamSource(stream);
+                src.connect(state.audio.micGain);
+                document.getElementById('mic-btn-label').textContent = 'Ghi Âm Mic: Bật';
+                showToast('Đã bật Micro ghi âm!', 'success');
+
+                const data = new Uint8Array(state.audio.analyser.frequencyBinCount);
+                const tickVu = () => {
+                    if (!state.micStream) return;
+                    state.audio.analyser.getByteFrequencyData(data);
+                    const avg = data.reduce((a, b) => a + b, 0) / data.length;
+                    document.getElementById('mic-vu-bar').style.width = Math.min(100, Math.round((avg / 80) * 100)) + '%';
+                    requestAnimationFrame(tickVu);
+                };
+                tickVu();
+            } catch {
+                showToast('Không thể mở Micro. Vui lòng cấp quyền cho trình duyệt.', 'error');
+            }
+        }
+
+        async function toggleWebcam() {
+            if (state.webcamStream) {
+                state.webcamStream.getTracks().forEach(t => t.stop());
+                state.webcamStream = null;
+                rawWebcamVideo.srcObject = null;
+                document.getElementById('cam-btn-label').textContent = 'Webcam: Tắt';
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: 1280, height: 720, facingMode: 'user' },
+                    audio: false
+                });
+                state.webcamStream = stream;
+                rawWebcamVideo.srcObject = stream;
+                await rawWebcamVideo.play();
+                document.getElementById('cam-btn-label').textContent = 'Webcam: Bật';
+                showToast('Đã bật Webcam góc màn hình (có thể kéo thả vị trí).', 'success');
+            } catch {
+                showToast('Không thể mở Webcam.', 'error');
+            }
+        }
+
+        function toggleFullScreenStage() {
+            state.fullScreen = !state.fullScreen;
+            const vp = document.getElementById('stage-viewport');
+            const fsBar = document.getElementById('fs-floating-bar');
+            const fsLabel = document.getElementById('fs-btn-label');
+            const discreetStop = document.getElementById('fs-discreet-stop');
+
+            if (state.fullScreen) {
+                vp.classList.remove('relative', 'w-full', 'lg:w-2/3', 'xl:w-[68%]', 'rounded-2xl', 'border', 'p-2', 'sm:p-3', 'min-h-[520px]', 'lg:min-h-[calc(100vh-92px)]');
+                vp.classList.add('fixed', 'inset-0', 'z-50', 'w-screen', 'h-screen', 'p-0', 'rounded-none', 'border-0');
+                captureCanvas.classList.remove('max-h-[calc(100vh-115px)]', 'rounded-xl');
+                captureCanvas.classList.add('max-h-screen', 'rounded-none');
+                if (state.recording.active) {
+                    fsBar.classList.add('hidden');
+                    fsBar.classList.remove('flex');
+                    discreetStop.classList.remove('hidden');
+                    discreetStop.classList.add('flex');
+                } else {
+                    fsBar.classList.remove('hidden');
+                    fsBar.classList.add('flex');
+                }
+                fsLabel.textContent = 'Thu Nhỏ';
+                if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                }
+            } else {
+                vp.classList.add('relative', 'w-full', 'lg:w-2/3', 'xl:w-[68%]', 'rounded-2xl', 'border', 'p-2', 'sm:p-3', 'min-h-[520px]', 'lg:min-h-[calc(100vh-92px)]');
+                vp.classList.remove('fixed', 'inset-0', 'z-50', 'w-screen', 'h-screen', 'p-0', 'rounded-none', 'border-0');
+                captureCanvas.classList.add('max-h-[calc(100vh-115px)]', 'rounded-xl');
+                captureCanvas.classList.remove('max-h-screen', 'rounded-none');
+                fsBar.classList.add('hidden');
+                fsBar.classList.remove('flex');
+                discreetStop.classList.add('hidden');
+                discreetStop.classList.remove('flex');
+                fsLabel.textContent = 'Full Màn';
+                if (document.fullscreenElement && document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
+                }
+            }
+        }
+
+        // Draggable Webcam PiP on Step 1 Canvas
+        function getPipRect() {
+            const base = Math.min(captureCanvas.width, captureCanvas.height);
+            const r = (base * state.pip.sizeRatio) / 2;
+            const cx = state.pip.xRatio * captureCanvas.width;
+            const cy = state.pip.yRatio * captureCanvas.height;
+            return { cx, cy, r };
+        }
+
+        captureCanvas.addEventListener('pointerdown', (e) => {
+            if (!state.webcamStream) return;
+            const rect = captureCanvas.getBoundingClientRect();
+            const px = ((e.clientX - rect.left) / rect.width) * captureCanvas.width;
+            const py = ((e.clientY - rect.top) / rect.height) * captureCanvas.height;
+            const pip = getPipRect();
+            if (Math.hypot(px - pip.cx, py - pip.cy) <= pip.r) {
+                state.pip.dragging = true;
+                state.pip.offsetX = px - pip.cx;
+                state.pip.offsetY = py - pip.cy;
+                captureCanvas.setPointerCapture(e.pointerId);
+            }
+        });
+
+        captureCanvas.addEventListener('pointermove', (e) => {
+            if (!state.pip.dragging) return;
+            const rect = captureCanvas.getBoundingClientRect();
+            const px = ((e.clientX - rect.left) / rect.width) * captureCanvas.width;
+            const py = ((e.clientY - rect.top) / rect.height) * captureCanvas.height;
+            const pip = getPipRect();
+            const nx = Math.max(pip.r + 20, Math.min(captureCanvas.width - pip.r - 20, px - state.pip.offsetX));
+            const ny = Math.max(pip.r + 20, Math.min(captureCanvas.height - pip.r - 20, py - state.pip.offsetY));
+            state.pip.xRatio = nx / captureCanvas.width;
+            state.pip.yRatio = ny / captureCanvas.height;
+        });
+
+        captureCanvas.addEventListener('pointerup', () => {
+            state.pip.dragging = false;
+        });
+
+        // Step 1 Render Loop
+        function renderStep1Loop() {
+            const W = captureCanvas.width;
+            const H = captureCanvas.height;
+
+            capCtx.fillStyle = '#090d16';
+            capCtx.fillRect(0, 0, W, H);
+
+            if (state.screenStream && rawScreenVideo.readyState >= 2) {
+                const vw = rawScreenVideo.videoWidth || 1920;
+                const vh = rawScreenVideo.videoHeight || 1080;
+                const scale = Math.min(W / vw, H / vh);
+                const dw = vw * scale;
+                const dh = vh * scale;
+                capCtx.drawImage(rawScreenVideo, (W - dw) / 2, (H - dh) / 2, dw, dh);
+            } else {
+                // Clean Guided Prompt
+                capCtx.save();
+                capCtx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+                capCtx.setLineDash([14, 10]);
+                capCtx.lineWidth = 3;
+                capCtx.beginPath();
+                capCtx.roundRect(70, 70, W - 140, H - 140, 28);
+                capCtx.stroke();
+
+                capCtx.textAlign = 'center';
+                capCtx.fillStyle = '#22d3ee';
+                capCtx.font = '800 44px "JetBrains Mono", monospace';
+                capCtx.fillText('<code thay truong/>', W / 2, H / 2 - 40);
+
+                capCtx.fillStyle = '#cbd5e1';
+                capCtx.font = '600 28px "Inter", sans-serif';
+                capCtx.fillText('Bấm "1. Chọn Cửa Sổ / Tab Chrome" ở trên rồi ấn "2. Bắt Đầu Quay"', W / 2, H / 2 + 20);
+                capCtx.restore();
+            }
+
+            // Draw Webcam Circle PiP if enabled
+            if (state.webcamStream && rawWebcamVideo.readyState >= 2) {
+                const pip = getPipRect();
+                capCtx.save();
+                capCtx.beginPath();
+                capCtx.arc(pip.cx, pip.cy, pip.r, 0, Math.PI * 2);
+                capCtx.clip();
+
+                const cw = rawWebcamVideo.videoWidth || 1280;
+                const ch = rawWebcamVideo.videoHeight || 720;
+                const s = Math.max((pip.r * 2) / cw, (pip.r * 2) / ch);
+                capCtx.translate(pip.cx, pip.cy);
+                capCtx.scale(-1, 1);
+                capCtx.drawImage(rawWebcamVideo, -(cw * s) / 2, -(ch * s) / 2, cw * s, ch * s);
+                capCtx.restore();
+
+                capCtx.save();
+                capCtx.strokeStyle = '#38bdf8';
+                capCtx.lineWidth = 5;
+                capCtx.beginPath();
+                capCtx.arc(pip.cx, pip.cy, pip.r, 0, Math.PI * 2);
+                capCtx.stroke();
+                capCtx.restore();
+            }
+
+            requestAnimationFrame(renderStep1Loop);
+        }
+
+        // =========================================================================
+        // STEP 1 RECORDING START / STOP -> AUTO TRANSITION TO STEP 2 EDITOR
+        // =========================================================================
+        async function startStep1Recording() {
+            if (!state.screenStream && !state.webcamStream) {
+                await selectChromeScreen();
+                if (!state.screenStream && !state.webcamStream) return;
+            }
+
+            ensureAudioMixer();
+            state.recording.chunks = [];
+            state.recording.active = true;
+
+            const canvasStream = captureCanvas.captureStream(60);
+            const tracks = [...canvasStream.getVideoTracks()];
+            if (state.audio.dest) {
+                tracks.push(...state.audio.dest.stream.getAudioTracks());
+            }
+
+            const stream = new MediaStream(tracks);
+            const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus') ? 'video/webm;codecs=vp9,opus' : 'video/webm';
+            const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 });
+            state.recording.recorder = recorder;
+
+            recorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) state.recording.chunks.push(e.data);
+            };
+
+            recorder.onstop = () => {
+                const rawBlob = new Blob(state.recording.chunks, { type: 'video/webm' });
+                loadRawBlobIntoEditor(rawBlob);
+                switchWorkspaceStep(2);
+                showToast('Đã lưu bản quay! Giờ bạn có thể cắt đoạn thừa, thêm Intro, nhạc nền và chèn chữ.', 'success');
+            };
+
+            recorder.start(250);
+            state.recording.startTime = Date.now();
+
+            // Hide start button & floating record bar during recording so screen stays 100% clean
+            document.getElementById('btn-start-record').classList.add('hidden');
+            document.getElementById('left-recording-guide').classList.remove('hidden');
+            document.getElementById('left-recording-guide').classList.add('flex');
+            document.getElementById('rec-status-pill').classList.remove('hidden');
+            document.getElementById('rec-status-pill').classList.add('flex');
+
+            document.getElementById('fs-floating-bar').classList.add('hidden');
+            document.getElementById('fs-floating-bar').classList.remove('flex');
+            if (state.fullScreen) {
+                document.getElementById('fs-discreet-stop').classList.remove('hidden');
+                document.getElementById('fs-discreet-stop').classList.add('flex');
+            }
+
+            state.recording.timerId = setInterval(() => {
+                const sec = Math.floor((Date.now() - state.recording.startTime) / 1000);
+                const str = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+                document.getElementById('rec-timer').textContent = str;
+            }, 500);
+        }
+
+        function stopStep1Recording() {
+            if (!state.recording.active) return;
+            state.recording.active = false;
+            clearInterval(state.recording.timerId);
+
+            if (state.recording.recorder && state.recording.recorder.state !== 'inactive') {
+                state.recording.recorder.stop();
+            }
+
+            document.getElementById('btn-start-record').classList.remove('hidden');
+            document.getElementById('left-recording-guide').classList.add('hidden');
+            document.getElementById('left-recording-guide').classList.remove('flex');
+            document.getElementById('rec-status-pill').classList.add('hidden');
+            document.getElementById('rec-status-pill').classList.remove('flex');
+            document.getElementById('rec-timer').textContent = '00:00';
+
+            document.getElementById('fs-discreet-stop').classList.add('hidden');
+            document.getElementById('fs-discreet-stop').classList.remove('flex');
+            if (state.fullScreen) {
+                document.getElementById('fs-floating-bar').classList.remove('hidden');
+                document.getElementById('fs-floating-bar').classList.add('flex');
+            }
+        }
+
+        // Allow pressing Esc key to stop recording cleanly
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && state.recording.active) {
+                stopStep1Recording();
+            }
+        });
+
+        // =========================================================================
+        // STEP 2: POST-PRODUCTION EDITOR (TRIM, INTRO, MUSIC, TEXT, EXPORT)
+        // =========================================================================
+        function loadRawBlobIntoEditor(blob) {
+            if (state.editor.rawBlobUrl) URL.revokeObjectURL(state.editor.rawBlobUrl);
+            const url = URL.createObjectURL(blob);
+            state.editor.rawBlobUrl = url;
+
+            const rawDl = document.getElementById('btn-download-raw-direct');
+            rawDl.href = url;
+            rawDl.classList.remove('hidden');
+            rawDl.classList.add('block');
+
+            editorSourceVideo.src = url;
+            editorSourceVideo.onloadedmetadata = async () => {
+                // Fix Chrome WebM Infinity duration quirk
+                if (editorSourceVideo.duration === Infinity || isNaN(editorSourceVideo.duration)) {
+                    editorSourceVideo.currentTime = 1e101;
+                    await new Promise(r => editorSourceVideo.ontimeupdate = r);
+                    editorSourceVideo.ontimeupdate = null;
+                    editorSourceVideo.currentTime = 0;
+                }
+                const dur = Math.max(0.5, editorSourceVideo.duration || 5);
+                state.editor.durationSec = dur;
+                state.editor.trimStart = 0;
+                state.editor.trimEnd = dur;
+
+                const sStart = document.getElementById('trim-start-slider');
+                const sEnd = document.getElementById('trim-end-slider');
+                sStart.max = dur.toFixed(1);
+                sStart.value = 0;
+                sEnd.max = dur.toFixed(1);
+                sEnd.value = dur.toFixed(1);
+
+                updateTrimLabels();
+                editorSourceVideo.currentTime = 0.05;
+            };
+        }
+
+        function importExternalVideoToEditor(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            loadRawBlobIntoEditor(file);
+            showToast('Đã nạp video "' + file.name + '" vào trình sửa!', 'success');
+        }
+
+        function formatSec(sec) {
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(Math.floor(sec % 60)).padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function updateTrimLabels() {
+            const dur = state.editor.durationSec;
+            const s = state.editor.trimStart;
+            const e = state.editor.trimEnd;
+            document.getElementById('trim-start-label').textContent = s.toFixed(1) + 's';
+            document.getElementById('trim-end-label').textContent = e.toFixed(1) + 's';
+            document.getElementById('ed-raw-duration').textContent = formatSec(dur);
+            document.getElementById('ed-trimmed-duration').textContent = formatSec(Math.max(0, e - s));
+        }
+
+        function onTrimSliderChange(which) {
+            const sSlider = document.getElementById('trim-start-slider');
+            const eSlider = document.getElementById('trim-end-slider');
+            let sVal = parseFloat(sSlider.value);
+            let eVal = parseFloat(eSlider.value);
+
+            if (which === 'start' && sVal >= eVal - 0.3) {
+                sVal = Math.max(0, eVal - 0.3);
+                sSlider.value = sVal;
+            } else if (which === 'end' && eVal <= sVal + 0.3) {
+                eVal = Math.min(state.editor.durationSec, sVal + 0.3);
+                eSlider.value = eVal;
+            }
+
+            state.editor.trimStart = sVal;
+            state.editor.trimEnd = eVal;
+            updateTrimLabels();
+            editorSourceVideo.currentTime = which === 'start' ? sVal : eVal;
+        }
+
+        function resetTrimRange() {
+            state.editor.trimStart = 0;
+            state.editor.trimEnd = state.editor.durationSec;
+            document.getElementById('trim-start-slider').value = 0;
+            document.getElementById('trim-end-slider').value = state.editor.durationSec;
+            updateTrimLabels();
+        }
+
+        function selectEditorIntro(tpl) {
+            state.editor.introTemplate = tpl;
+            document.querySelectorAll('.ed-intro-btn').forEach(btn => {
+                const active = btn.dataset.tpl === tpl;
+                btn.className = active
+                    ? 'ed-intro-btn py-1.5 px-2 rounded-xl bg-cyan-500/20 border border-cyan-400 text-cyan-200 font-semibold'
+                    : 'ed-intro-btn py-1.5 px-2 rounded-xl bg-studio-800 border border-slate-700 text-slate-400';
+            });
+        }
+
+        function selectEditorTrack(track) {
+            state.editor.musicTrack = track;
+            state.editor.customMusicUrl = null;
+            document.getElementById('ed-music-file-label').textContent = 'Chọn file nhạc MP3/WAV...';
+            document.querySelectorAll('.ed-track-btn').forEach(btn => {
+                const active = btn.dataset.track === track;
+                btn.className = active
+                    ? 'ed-track-btn py-1.5 px-2.5 rounded-xl bg-pink-500/20 border border-pink-400 text-pink-200 font-semibold text-left truncate'
+                    : 'ed-track-btn py-1.5 px-2.5 rounded-xl bg-studio-800 border border-slate-700 text-slate-400 text-left truncate';
+            });
+        }
+
+        function loadEditorCustomMusic(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            state.editor.customMusicUrl = URL.createObjectURL(file);
+            editorCustomAudio.src = state.editor.customMusicUrl;
+            document.getElementById('ed-music-file-label').textContent = file.name;
+            showToast('Đã chọn nhạc: ' + file.name, 'success');
+        }
+
+        function drawIntroGraphicOnCanvas(ctx, W, H, progress, elapsedMs) {
+            const tpl = state.editor.introTemplate;
+            const title = (document.getElementById('ed-intro-title').value || 'CODE THAY TRUONG').toUpperCase();
+            const sub = document.getElementById('ed-intro-sub').value || 'REVIEW APP MỚI';
+            const alpha = Math.max(0, Math.min(1, Math.min(1, progress * 3.5) * (progress > 0.85 ? (1 - progress) / 0.15 : 1)));
+
+            ctx.save();
+            if (tpl === 'minimal') {
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(0, 0, W, H);
+                ctx.globalAlpha = alpha;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#0284c7';
+                ctx.font = '700 32px "JetBrains Mono", monospace';
+                ctx.fillText('<code thay truong/>', W / 2, H / 2 - 70);
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '900 96px "Inter", sans-serif';
+                ctx.fillText(title, W / 2, H / 2 + 15);
+                ctx.fillStyle = '#475569';
+                ctx.font = '600 38px "Inter", sans-serif';
+                ctx.fillText(sub, W / 2, H / 2 + 85);
+            } else if (tpl === 'terminal') {
+                ctx.fillStyle = '#060a0f';
+                ctx.fillRect(0, 0, W, H);
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.roundRect(W * 0.15, H * 0.25, W * 0.7, H * 0.5, 24);
+                ctx.fill();
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#38bdf8';
+                ctx.font = '700 34px "JetBrains Mono", monospace';
+                ctx.fillText('$ review --channel="code thay truong"', W * 0.2, H * 0.42);
+                const chars = Math.floor(title.length * Math.min(1, progress * 2.2));
+                ctx.fillStyle = '#34d399';
+                ctx.font = '800 68px "JetBrains Mono", monospace';
+                ctx.fillText('> ' + title.slice(0, chars) + '▋', W * 0.2, H * 0.54);
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '500 34px "Inter", sans-serif';
+                ctx.fillText(sub, W * 0.2, H * 0.65);
+            } else {
+                // Tech Neon
+                const grad = ctx.createLinearGradient(0, 0, W, H);
+                grad.addColorStop(0, '#050811');
+                grad.addColorStop(1, '#0d1b36');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, W, H);
+
+                const radius = Math.max(0, Math.min(W, H) * 0.28 * Math.min(1, progress * 2));
+                ctx.strokeStyle = `rgba(34, 211, 238, ${0.4 * alpha})`;
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.arc(W / 2, H / 2, radius, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.globalAlpha = alpha;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#22d3ee';
+                ctx.font = '800 36px "JetBrains Mono", monospace';
+                ctx.fillText('<code thay truong/>', W / 2, H / 2 - 85);
+
+                ctx.shadowColor = 'rgba(34, 211, 238, 0.7)';
+                ctx.shadowBlur = 24;
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '900 104px "Inter", sans-serif';
+                ctx.fillText(title, W / 2, H / 2 + 12);
+
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '600 40px "Inter", sans-serif';
+                ctx.fillText(sub, W / 2, H / 2 + 88);
+            }
+            ctx.restore();
+        }
+
+        function drawEditorOverlays(ctx, W, H) {
+            // 1. Custom Inserted Text Overlay
+            const customText = document.getElementById('ed-overlay-text').value.trim();
+            if (customText) {
+                const pos = document.getElementById('ed-text-position').value;
+                const style = document.getElementById('ed-text-style').value;
+
+                ctx.save();
+                ctx.font = '700 40px "Inter", sans-serif';
+                const textW = ctx.measureText(customText).width;
+                const boxW = Math.min(W - 120, textW + 72);
+                const boxH = 78;
+
+                let x = (W - boxW) / 2;
+                let y = H - 130;
+                if (pos === 'top-center') { x = (W - boxW) / 2; y = 55; }
+                else if (pos === 'top-left') { x = 55; y = 55; }
+
+                ctx.fillStyle = style === 'cyan' ? 'rgba(6, 182, 212, 0.92)' : (style === 'amber' ? 'rgba(245, 158, 11, 0.94)' : 'rgba(13, 17, 26, 0.86)');
+                ctx.beginPath();
+                ctx.roundRect(x, y, boxW, boxH, 18);
+                ctx.fill();
+
+                ctx.fillStyle = (style === 'cyan' || style === 'amber') ? '#090d16' : '#ffffff';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(customText, x + boxW / 2, y + boxH / 2 + 2, boxW - 36);
+                ctx.restore();
+            }
+
+            // 2. Brand Watermark (<code thay truong/>)
+            if (document.getElementById('ed-enable-watermark').checked) {
+                ctx.save();
+                ctx.font = '800 30px "JetBrains Mono", monospace';
+                const label = '<code thay truong/>';
+                const tw = ctx.measureText(label).width;
+                const bw = tw + 44;
+                const bh = 54;
+                const x = 44;
+                const y = H - 44 - bh;
+
+                ctx.fillStyle = 'rgba(13, 17, 26, 0.8)';
+                ctx.beginPath();
+                ctx.roundRect(x, y, bw, bh, 12);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(34, 211, 238, 0.45)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#22d3ee';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(label, x + bw / 2, y + bh / 2 + 1);
+                ctx.restore();
+            }
+        }
+
+        function previewEditorIntroOnly() {
+            const durSec = parseInt(document.getElementById('ed-intro-duration').value, 10) || 4;
+            state.editor.previewIntroActive = true;
+            state.editor.previewIntroStart = performance.now();
+            setTimeout(() => {
+                state.editor.previewIntroActive = false;
+            }, durSec * 1000);
+        }
+
+        function toggleEditorPlayback() {
+            if (!state.editor.rawBlobUrl) {
+                showToast('Chưa có video để phát. Hãy quay ở Bước 1 hoặc nạp file video.', 'warning');
+                return;
+            }
+            const lbl = document.getElementById('editor-play-label');
+            if (!editorSourceVideo.paused) {
+                editorSourceVideo.pause();
+                lbl.textContent = 'Phát Thử Bản Dựng';
+            } else {
+                if (editorSourceVideo.currentTime < state.editor.trimStart || editorSourceVideo.currentTime >= state.editor.trimEnd) {
+                    editorSourceVideo.currentTime = state.editor.trimStart;
+                }
+                editorSourceVideo.play();
+                lbl.textContent = 'Tạm Dừng';
+            }
+        }
+
+        // Continuous Render Loop for Step 2 Editor Monitor
+        function renderEditorMonitorLoop(now) {
+            if (state.step === 2 && !state.editor.isExporting) {
+                const W = editorCanvas.width;
+                const H = editorCanvas.height;
+
+                if (state.editor.previewIntroActive) {
+                    const durMs = (parseInt(document.getElementById('ed-intro-duration').value, 10) || 4) * 1000;
+                    const elapsed = Math.max(0, now - state.editor.previewIntroStart);
+                    drawIntroGraphicOnCanvas(edCtx, W, H, Math.min(1, elapsed / durMs), elapsed);
+                } else {
+                    edCtx.fillStyle = '#090d16';
+                    edCtx.fillRect(0, 0, W, H);
+
+                    if (state.editor.rawBlobUrl && editorSourceVideo.readyState >= 2) {
+                        if (!editorSourceVideo.paused && editorSourceVideo.currentTime >= state.editor.trimEnd) {
+                            editorSourceVideo.pause();
+                            editorSourceVideo.currentTime = state.editor.trimStart;
+                            document.getElementById('editor-play-label').textContent = 'Phát Thử Bản Dựng';
+                        }
+                        edCtx.drawImage(editorSourceVideo, 0, 0, W, H);
+                        drawEditorOverlays(edCtx, W, H);
+                    } else {
+                        edCtx.textAlign = 'center';
+                        edCtx.fillStyle = '#94a3b8';
+                        edCtx.font = '600 32px "Inter", sans-serif';
+                        edCtx.fillText('Quay màn hình ở Bước 1 hoặc bấm "Nạp Video Khác Để Sửa"', W / 2, H / 2);
+                    }
+                }
+            }
+            requestAnimationFrame(renderEditorMonitorLoop);
+        }
+
+        // =========================================================================
+        // MASTER EXPORT ENGINE (RENDERS INTRO + TRIMMED VIDEO + MUSIC + TEXT)
+        // =========================================================================
+        async function renderAndExportFinalVideo() {
+            if (!state.editor.rawBlobUrl) {
+                showToast('Chưa có video để xuất! Hãy quay ở Bước 1 hoặc nạp video vào trước.', 'warning');
+                return;
+            }
+            if (state.editor.isExporting) return;
+
+            state.editor.isExporting = true;
+            editorSourceVideo.pause();
+
+            const overlay = document.getElementById('render-progress-overlay');
+            const bar = document.getElementById('render-progress-bar');
+            const statusText = document.getElementById('render-status-detail');
+            overlay.classList.remove('hidden');
+            bar.style.width = '5%';
+
+            const useIntro = document.getElementById('ed-enable-intro').checked;
+            const introDurSec = useIntro ? (parseInt(document.getElementById('ed-intro-duration').value, 10) || 4) : 0;
+            const useMusic = document.getElementById('ed-enable-music').checked;
+            const musicFullBg = document.getElementById('ed-music-full-bg').checked;
+            const musicVol = (parseInt(document.getElementById('ed-music-vol').value, 10) || 35) / 100;
+
+            const trimStart = state.editor.trimStart;
+            const trimEnd = state.editor.trimEnd;
+            const bodyDurSec = Math.max(0.5, trimEnd - trimStart);
+            const totalDurSec = introDurSec + bodyDurSec;
+
+            // Setup Audio Graph for Export
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            const expAudioCtx = new AudioCtx();
+            const expDest = expAudioCtx.createMediaStreamDestination();
+            const musicGain = expAudioCtx.createGain();
+            musicGain.gain.value = musicVol * 0.55;
+            musicGain.connect(expDest);
+
+            // Connect Raw Video Audio Track if available
+            try {
+                const vidStream = editorSourceVideo.captureStream ? editorSourceVideo.captureStream() : editorSourceVideo.mozCaptureStream();
+                const vidAudioTracks = vidStream.getAudioTracks();
+                if (vidAudioTracks.length > 0) {
+                    const vidAudioSrc = expAudioCtx.createMediaStreamSource(new MediaStream([vidAudioTracks[0]]));
+                    vidAudioSrc.connect(expDest);
+                }
+            } catch {}
+
+            // Start Background / Intro Music Synth or Custom File
+            let synthTimer = null;
+            if (useMusic) {
+                if (state.editor.customMusicUrl) {
+                    editorCustomAudio.currentTime = 0;
+                    editorCustomAudio.loop = true;
+                    const customSrc = expAudioCtx.createMediaElementSource(editorCustomAudio);
+                    customSrc.connect(musicGain);
+                    editorCustomAudio.play().catch(() => {});
+                } else {
+                    const notes = state.editor.musicTrack === 'lofi_chill'
+                        ? [220, 261.63, 329.63, 392, 196, 246.94, 293.66, 349.23]
+                        : [261.63, 329.63, 392, 523.25, 392, 329.63, 293.66, 392];
+                    let step = 0;
+                    synthTimer = setInterval(() => {
+                        const now = expAudioCtx.currentTime;
+                        const osc = expAudioCtx.createOscillator();
+                        const env = expAudioCtx.createGain();
+                        osc.type = state.editor.musicTrack === 'lofi_chill' ? 'sine' : 'triangle';
+                        osc.frequency.setValueAtTime(notes[step % notes.length], now);
+                        env.gain.setValueAtTime(0.001, now);
+                        env.gain.exponentialRampToValueAtTime(0.28, now + 0.03);
+                        env.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                        osc.connect(env);
+                        env.connect(musicGain);
+                        osc.start(now);
+                        osc.stop(now + 0.38);
+                        step++;
+                    }, 280);
+                }
+            }
+
+            const canvasStream = editorCanvas.captureStream(60);
+            const finalTracks = [...canvasStream.getVideoTracks(), ...expDest.stream.getAudioTracks()];
+            const finalStream = new MediaStream(finalTracks);
+            const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus') ? 'video/webm;codecs=vp9,opus' : 'video/webm';
+            const expRecorder = new MediaRecorder(finalStream, { mimeType: mime, videoBitsPerSecond: 6500000 });
+            const chunks = [];
+
+            expRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+            const exportDonePromise = new Promise((resolve) => {
+                expRecorder.onstop = () => {
+                    const finalBlob = new Blob(chunks, { type: 'video/webm' });
+                    resolve(finalBlob);
+                };
+            });
+
+            expRecorder.start(250);
+
+            // Phase A: Render Intro if enabled
+            if (useIntro && introDurSec > 0) {
+                statusText.textContent = 'Đang kết xuất phần Intro mở đầu...';
+                const introStart = performance.now();
+                const introMs = introDurSec * 1000;
+                await new Promise((resolve) => {
+                    const stepIntro = (now) => {
+                        const elapsed = Math.max(0, now - introStart);
+                        const p = Math.min(1, elapsed / introMs);
+                        drawIntroGraphicOnCanvas(edCtx, editorCanvas.width, editorCanvas.height, p, elapsed);
+                        bar.style.width = Math.round((elapsed / (totalDurSec * 1000)) * 100) + '%';
+                        if (elapsed < introMs) {
+                            requestAnimationFrame(stepIntro);
+                        } else {
+                            resolve();
+                        }
+                    };
+                    requestAnimationFrame(stepIntro);
+                });
+            }
+
+            // Duck or stop music after Intro
+            if (useMusic) {
+                if (musicFullBg) {
+                    musicGain.gain.setTargetAtTime(musicVol * 0.22, expAudioCtx.currentTime, 0.15);
+                } else {
+                    if (synthTimer) clearInterval(synthTimer);
+                    editorCustomAudio.pause();
+                }
+            }
+
+            // Phase B: Play & Composite Trimmed Video Body + Overlays
+            statusText.textContent = 'Đang kết xuất nội dung video đã cắt & chữ nổi...';
+            editorSourceVideo.currentTime = trimStart;
+            await editorSourceVideo.play();
+
+            await new Promise((resolve) => {
+                const stepBody = () => {
+                    const cur = editorSourceVideo.currentTime;
+                    const bodyElapsed = Math.max(0, cur - trimStart);
+                    const totalProgress = Math.min(100, Math.round(((introDurSec + bodyElapsed) / totalDurSec) * 100));
+                    bar.style.width = totalProgress + '%';
+
+                    edCtx.drawImage(editorSourceVideo, 0, 0, editorCanvas.width, editorCanvas.height);
+                    drawEditorOverlays(edCtx, editorCanvas.width, editorCanvas.height);
+
+                    if (cur >= trimEnd || editorSourceVideo.ended) {
+                        editorSourceVideo.pause();
+                        resolve();
+                    } else {
+                        requestAnimationFrame(stepBody);
+                    }
+                };
+                requestAnimationFrame(stepBody);
+            });
+
+            if (synthTimer) clearInterval(synthTimer);
+            editorCustomAudio.pause();
+            expRecorder.stop();
+
+            const finalBlob = await exportDonePromise;
+            expAudioCtx.close().catch(() => {});
+
+            const finalUrl = URL.createObjectURL(finalBlob);
+            const dlBtn = document.getElementById('btn-download-final');
+            const fileName = `code-thay-truong-review-${Date.now()}.webm`;
+            dlBtn.href = finalUrl;
+            dlBtn.download = fileName;
+
+            const mb = (finalBlob.size / (1024 * 1024)).toFixed(1);
+            document.getElementById('final-export-meta').textContent = `${fileName} • ${formatSec(totalDurSec)} • ${mb} MB`;
+            document.getElementById('final-export-box').classList.remove('hidden');
+
+            overlay.classList.add('hidden');
+            state.editor.isExporting = false;
+            showToast('Xuất video hoàn chỉnh thành công! Bấm "Tải Video Về Máy" bên dưới.', 'success');
+        }
+
+        // Start Render Loops
+        window.onload = function () {
+            requestAnimationFrame(renderStep1Loop);
+            requestAnimationFrame(renderEditorMonitorLoop);
+        };
+    </script>
 </body>
 </html>
