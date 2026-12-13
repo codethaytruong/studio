@@ -1230,6 +1230,31 @@
             }
         }
 
+        function stopStep1Recording() {
+            if (!state.recording.active) return;
+            state.recording.active = false;
+            clearInterval(state.recording.timerInterval);
+
+            if (state.recording.mediaRecorder && state.recording.mediaRecorder.state !== 'inactive') {
+                state.recording.mediaRecorder.stop();
+            }
+
+            document.getElementById('btn-start-record').classList.remove('hidden');
+            document.getElementById('left-recording-guide').classList.add('hidden');
+            document.getElementById('left-recording-guide').classList.remove('flex');
+            document.getElementById('rec-status-pill').classList.add('hidden');
+            document.getElementById('rec-status-pill').classList.remove('flex');
+
+            const floatBar = document.getElementById('fs-floating-bar');
+            const discreetStop = document.getElementById('fs-discreet-stop');
+            discreetStop.classList.add('hidden');
+            discreetStop.classList.remove('flex');
+            if (state.fullScreen) {
+                floatBar.classList.remove('hidden');
+                floatBar.classList.add('flex');
+            }
+        }
+
         // =========================================================================
         // STEP 2: POST-PRODUCTION VIDEO EDITOR (TRIM, INTRO, MUSIC, TEXT, EXPORT)
         // =========================================================================
@@ -1656,114 +1681,6 @@
             state.editor.previewIntroStart = performance.now();
             await startEditorPreviewMusic();
         }
-        }
-
-        function stopEditorPreviewMusic() {
-            if (state.editor.previewSynthCtrl) {
-                state.editor.previewSynthCtrl.stop();
-                state.editor.previewSynthCtrl = null;
-            }
-            if (state.editor.previewAudioCtx) {
-                state.editor.previewAudioCtx.close().catch(() => {});
-                state.editor.previewAudioCtx = null;
-            }
-            editorCustomAudio.pause();
-        }
-
-        function toggleEditorPlayback() {
-            if (!editorSourceVideo.src) {
-                showToast('Chưa có video để phát. Hãy quay ở Bước 1 hoặc nạp video có sẵn.', 'warning');
-                return;
-            }
-            const label = document.getElementById('editor-play-label');
-            const introEnabled = document.getElementById('ed-enable-intro').checked;
-            const fullBgMusic = document.getElementById('ed-music-full-bg').checked;
-            const segs = getActiveSegments();
-
-            // If currently playing Intro or playing Video -> Pause everything & stop preview music
-            if (state.editor.previewIntroActive || !editorSourceVideo.paused) {
-                state.editor.previewIntroActive = false;
-                state.editor.playingFullSequence = false;
-                editorSourceVideo.pause();
-                stopEditorPreviewMusic();
-                label.textContent = 'Phát Thử Bản Dựng';
-                return;
-            }
-
-            // If starting from the beginning of the kept segments and Intro is checked -> Play Intro + Music first!
-            const firstStart = segs[0].start;
-            const lastEnd = segs[segs.length - 1].end;
-            const atStart = editorSourceVideo.currentTime <= firstStart + 0.15 || editorSourceVideo.currentTime >= lastEnd - 0.1;
-
-            if (introEnabled && atStart) {
-                state.editor.playingFullSequence = true;
-                state.editor.previewIntroActive = true;
-                state.editor.previewIntroStart = performance.now();
-                startEditorPreviewMusic();
-                label.textContent = 'Tạm Dừng';
-            } else {
-                state.editor.playingFullSequence = true;
-                if (editorSourceVideo.currentTime < firstStart || editorSourceVideo.currentTime >= lastEnd) {
-                    editorSourceVideo.currentTime = firstStart;
-                }
-                if (fullBgMusic) {
-                    startEditorPreviewMusic();
-                }
-                editorSourceVideo.play();
-                label.textContent = 'Tạm Dừng';
-            }
-        }
-
-        function restartEditorFullPreview() {
-            if (!editorSourceVideo.src) {
-                showToast('Chưa có video để phát. Hãy quay ở Bước 1 hoặc nạp video có sẵn.', 'warning');
-                return;
-            }
-            const segs = getActiveSegments();
-            editorSourceVideo.pause();
-            stopEditorPreviewMusic();
-            editorSourceVideo.currentTime = segs[0].start;
-            const introEnabled = document.getElementById('ed-enable-intro').checked;
-            const fullBgMusic = document.getElementById('ed-music-full-bg').checked;
-            const label = document.getElementById('editor-play-label');
-
-            if (introEnabled) {
-                state.editor.playingFullSequence = true;
-                state.editor.previewIntroActive = true;
-                state.editor.previewIntroStart = performance.now();
-                startEditorPreviewMusic();
-                label.textContent = 'Tạm Dừng';
-            } else {
-                state.editor.playingFullSequence = true;
-                state.editor.previewIntroActive = false;
-                if (fullBgMusic) {
-                    startEditorPreviewMusic();
-                }
-                editorSourceVideo.play();
-                label.textContent = 'Tạm Dừng';
-            }
-        }
-
-        function onEditorSeekBarInput(val) {
-            if (!editorSourceVideo.src) return;
-            state.editor.previewIntroActive = false;
-            state.editor.playingFullSequence = false;
-            editorSourceVideo.pause();
-            stopEditorPreviewMusic();
-            document.getElementById('editor-play-label').textContent = 'Phát Thử Bản Dựng';
-            const t = Math.max(0, Math.min(state.editor.duration, parseFloat(val)));
-            editorSourceVideo.currentTime = t;
-            updateCapcutPlayhead(t);
-            document.getElementById('ed-current-time').textContent = formatSeconds(t);
-        }
-
-        function previewEditorIntroOnly() {
-            state.editor.playingFullSequence = false;
-            editorSourceVideo.pause();
-            state.editor.previewIntroActive = true;
-            state.editor.previewIntroStart = performance.now();
-            startEditorPreviewMusic();
-        }
 
         // Draw Intro Frame helper (used in both Preview & Export)
         function drawIntroGraphics(ctx, W, H, progress) {
@@ -1968,6 +1885,29 @@
                         seekBar.value = editorSourceVideo.currentTime;
                     }
                     updateCapcutPlayhead(editorSourceVideo.currentTime);
+
+                    const vw = editorSourceVideo.videoWidth || W;
+                    const vh = editorSourceVideo.videoHeight || H;
+                    const scale = Math.min(W / vw, H / vh);
+                    const dw = vw * scale;
+                    const dh = vh * scale;
+
+                    edCtx.fillStyle = '#060913';
+                    edCtx.fillRect(0, 0, W, H);
+                    edCtx.drawImage(editorSourceVideo, (W - dw) / 2, (H - dh) / 2, dw, dh);
+                    drawEditorTextAndWatermark(edCtx, W, H);
+                } else {
+                    edCtx.fillStyle = '#070b14';
+                    edCtx.fillRect(0, 0, W, H);
+                    edCtx.fillStyle = '#64748b';
+                    edCtx.font = '600 28px Inter, sans-serif';
+                    edCtx.textAlign = 'center';
+                    edCtx.fillText('Chưa có video — Hãy quay ở Bước 1 hoặc bấm "Nạp Video Khác Để Sửa"', W / 2, H / 2);
+                }
+            }
+            requestAnimationFrame(renderEditorPreviewLoop);
+        }
+        requestAnimationFrame(renderEditorPreviewLoop);
 
         // Synth Music Generator for Preview & Export
         function startSynthMusicNode(audioCtx, destNode, trackName, volumePct) {
