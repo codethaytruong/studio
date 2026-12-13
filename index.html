@@ -195,6 +195,11 @@
 
             <!-- 3. Start / Recording Status Box -->
             <div class="pt-3 border-t border-slate-800 flex flex-col gap-2">
+                <div id="mic-warning-hint" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200">
+                    <span>Mic đang tắt (video sẽ không có tiếng nói).</span>
+                    <button type="button" onclick="toggleMicrophone()" class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold shrink-0">Bật Mic</button>
+                </div>
+
                 <button id="btn-start-record" onclick="startStep1Recording()" class="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 text-white font-extrabold text-sm shadow-lg shadow-rose-600/30 transition">
                     <i data-lucide="circle-dot" class="w-4 h-4"></i>
                     <span>2. Bắt Đầu Quay</span>
@@ -458,10 +463,15 @@
                         <i data-lucide="music" class="w-4 h-4 text-pink-400"></i>
                         <span>2. Nhạc Dạo & Nhạc Nền</span>
                     </h3>
-                    <label class="flex items-center gap-1.5 text-xs font-semibold text-pink-300 cursor-pointer">
-                        <input type="checkbox" id="ed-enable-music" checked class="w-4 h-4 rounded accent-pink-400">
-                        <span>Bật Nhạc</span>
-                    </label>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="btn-test-music-only" onclick="toggleTestMusicOnly()" class="px-2.5 py-1 rounded-lg bg-pink-500/20 hover:bg-pink-500/30 text-pink-200 border border-pink-500/40 text-[11px] font-bold transition">
+                            Nghe Thử Nhạc
+                        </button>
+                        <label class="flex items-center gap-1.5 text-xs font-semibold text-pink-300 cursor-pointer">
+                            <input type="checkbox" id="ed-enable-music" checked class="w-4 h-4 rounded accent-pink-400">
+                            <span>Bật Nhạc</span>
+                        </label>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-1.5 text-[11px]">
@@ -486,7 +496,7 @@
                         <span>Âm lượng nhạc nền</span>
                         <span id="ed-music-vol-text" class="font-mono text-pink-300">35%</span>
                     </div>
-                    <input type="range" id="ed-music-vol" min="0" max="100" value="35" oninput="document.getElementById('ed-music-vol-text').textContent = this.value + '%'" class="w-full h-1.5 bg-studio-800 rounded-lg cursor-pointer">
+                    <input type="range" id="ed-music-vol" min="0" max="100" value="35" oninput="onEditorMusicVolumeChange(this.value)" class="w-full h-1.5 bg-studio-800 rounded-lg cursor-pointer">
                 </div>
             </div>
 
@@ -868,6 +878,7 @@
         async function toggleMicrophone() {
             const label = document.getElementById('mic-btn-label');
             const btn = document.getElementById('btn-toggle-mic');
+            const hint = document.getElementById('mic-warning-hint');
             if (state.mic.enabled) {
                 state.mic.enabled = false;
                 if (state.micStream) {
@@ -876,6 +887,7 @@
                 }
                 label.textContent = 'Ghi Âm Mic: Tắt';
                 btn.classList.remove('border-emerald-500/60', 'bg-emerald-500/10');
+                if (hint) hint.classList.remove('hidden');
                 return;
             }
             try {
@@ -887,6 +899,7 @@
 
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 const ctx = new AudioCtx();
+                if (ctx.state === 'suspended') await ctx.resume();
                 const src = ctx.createMediaStreamSource(stream);
                 const analyser = ctx.createAnalyser();
                 analyser.fftSize = 128;
@@ -896,6 +909,7 @@
 
                 label.textContent = 'Ghi Âm Mic: Đang Bật';
                 btn.classList.add('border-emerald-500/60', 'bg-emerald-500/10');
+                if (hint) hint.classList.add('hidden');
                 updateMicMeter();
                 showToast('Đã bật Micro ghi âm giọng nói của bạn!', 'success');
             } catch (err) {
@@ -1109,18 +1123,40 @@
             const canvasStream = captureCanvas.captureStream(30);
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             const mixCtx = new AudioCtx();
+            if (mixCtx.state === 'suspended') {
+                await mixCtx.resume();
+            }
             const dest = mixCtx.createMediaStreamDestination();
 
+            // Keep audio graph active even if silent so WebM always creates a valid audio track
+            const silentOsc = mixCtx.createOscillator();
+            const silentGain = mixCtx.createGain();
+            silentGain.gain.value = 0.00001;
+            silentOsc.connect(silentGain);
+            silentGain.connect(dest);
+            silentOsc.start();
+
+            let hasRealAudioSource = false;
+
             // Mix Microphone Audio
-            if (state.mic.enabled && state.micStream) {
-                const micSource = mixCtx.createMediaStreamSource(state.micStream);
-                micSource.connect(dest);
+            if (state.mic.enabled && state.micStream && state.micStream.getAudioTracks().length > 0) {
+                const micTrack = state.micStream.getAudioTracks()[0];
+                micTrack.enabled = true;
+                const micSource = mixCtx.createMediaStreamSource(new MediaStream([micTrack]));
+                const micGain = mixCtx.createGain();
+                micGain.gain.value = 1.15;
+                micSource.connect(micGain);
+                micGain.connect(dest);
+                hasRealAudioSource = true;
             }
 
             // Mix Tab/System Audio if available
             if (state.screenStream && state.screenStream.getAudioTracks().length > 0) {
-                const sysSource = mixCtx.createMediaStreamSource(state.screenStream);
+                const sysTrack = state.screenStream.getAudioTracks()[0];
+                sysTrack.enabled = true;
+                const sysSource = mixCtx.createMediaStreamSource(new MediaStream([sysTrack]));
                 sysSource.connect(dest);
+                hasRealAudioSource = true;
             }
 
             const combinedTracks = [
@@ -1133,6 +1169,7 @@
             const mimeType = mimeTypes.find(m => MediaRecorder.isTypeSupported(m)) || '';
 
             state.recording.chunks = [];
+            state.recording.mixCtx = mixCtx;
             const recorder = mimeType ? new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 6000000 }) : new MediaRecorder(combinedStream);
 
             recorder.ondataavailable = (e) => {
@@ -1140,6 +1177,11 @@
             };
 
             recorder.onstop = () => {
+                try { silentOsc.stop(); } catch (_) {}
+                if (state.recording.mixCtx) {
+                    state.recording.mixCtx.close().catch(() => {});
+                    state.recording.mixCtx = null;
+                }
                 const blob = new Blob(state.recording.chunks, { type: mimeType || 'video/webm' });
                 const url = URL.createObjectURL(blob);
                 state.recording.rawBlob = blob;
@@ -1151,7 +1193,7 @@
 
                 loadVideoIntoStep2Editor(url, state.recording.rawDuration);
                 switchWorkspaceStep(2);
-                showToast('Đã lưu bản quay! Bây giờ bạn có thể cắt đoạn thừa, thêm Intro, nhạc nền và chèn chữ.', 'success');
+                showToast('Đã lưu bản quay! Bấm <b>Phát Thử Bản Dựng</b> để kiểm tra hình ảnh, tiếng nói và nhạc nền.', 'success');
             };
 
             recorder.start(250);
@@ -1181,31 +1223,10 @@
                 document.getElementById('rec-timer').textContent = formatSeconds(elapsed);
             }, 300);
 
-            showToast('Đang quay màn hình! Bấm <b>Dừng Quay</b> ở cột trái (hoặc phím <b>Esc</b>) khi xong.', 'info');
-        }
-
-        function stopStep1Recording() {
-            if (!state.recording.active) return;
-            state.recording.active = false;
-            clearInterval(state.recording.timerInterval);
-
-            document.getElementById('btn-start-record').classList.remove('hidden');
-            document.getElementById('left-recording-guide').classList.add('hidden');
-            document.getElementById('left-recording-guide').classList.remove('flex');
-            document.getElementById('rec-status-pill').classList.add('hidden');
-            document.getElementById('rec-status-pill').classList.remove('flex');
-
-            const floatBar = document.getElementById('fs-floating-bar');
-            const discreetStop = document.getElementById('fs-discreet-stop');
-            discreetStop.classList.add('hidden');
-            discreetStop.classList.remove('flex');
-            if (state.fullScreen) {
-                floatBar.classList.remove('hidden');
-                floatBar.classList.add('flex');
-            }
-
-            if (state.recording.mediaRecorder && state.recording.mediaRecorder.state !== 'inactive') {
-                state.recording.mediaRecorder.stop();
+            if (hasRealAudioSource) {
+                showToast('Đang quay màn hình + ghi âm! Bấm <b>Dừng Quay</b> ở cột trái (hoặc phím <b>Esc</b>) khi xong.', 'info');
+            } else {
+                showToast('Đang quay không tiếng (do Mic đang tắt). Bấm <b>Dừng Quay</b> ở cột trái khi xong.', 'warning');
             }
         }
 
@@ -1221,6 +1242,8 @@
         }
 
         function loadVideoIntoStep2Editor(url, fallbackDuration) {
+            editorSourceVideo.muted = false;
+            editorSourceVideo.volume = 1.0;
             editorSourceVideo.src = url;
             editorSourceVideo.onloadedmetadata = () => {
                 let dur = editorSourceVideo.duration;
@@ -1472,23 +1495,167 @@
             showToast(`Đã chọn nhạc: <b>${file.name}</b>`, 'success');
         }
 
-        function startEditorPreviewMusic() {
+        function onEditorMusicVolumeChange(val) {
+            document.getElementById('ed-music-vol-text').textContent = val + '%';
+            const vol = Math.max(0, Math.min(1, parseInt(val, 10) / 100));
+            editorCustomAudio.volume = vol;
+            if (state.editor.previewSynthCtrl && state.editor.previewSynthCtrl.setVolume) {
+                state.editor.previewSynthCtrl.setVolume(parseInt(val, 10));
+            }
+        }
+
+        async function toggleTestMusicOnly() {
+            const btn = document.getElementById('btn-test-music-only');
+            if (state.editor.previewSynthCtrl || !editorCustomAudio.paused) {
+                stopEditorPreviewMusic();
+                btn.textContent = 'Nghe Thử Nhạc';
+                return;
+            }
+            document.getElementById('ed-enable-music').checked = true;
+            await startEditorPreviewMusic();
+            btn.textContent = 'Dừng Nhạc';
+        }
+
+        async function startEditorPreviewMusic() {
             stopEditorPreviewMusic();
             const enableMusic = document.getElementById('ed-enable-music').checked;
             if (!enableMusic) return;
 
             const musicVol = parseInt(document.getElementById('ed-music-vol').value, 10);
             if (state.editor.customAudioUrl) {
+                editorCustomAudio.muted = false;
                 editorCustomAudio.currentTime = 0;
                 editorCustomAudio.volume = Math.max(0, Math.min(1, musicVol / 100));
                 editorCustomAudio.loop = true;
-                editorCustomAudio.play().catch(() => {});
+                try {
+                    await editorCustomAudio.play();
+                } catch (err) {
+                    showToast('Không thể phát file nhạc. Hãy thử chọn lại file MP3/WAV.', 'warning');
+                }
             } else {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 const ctx = new AudioCtx();
+                if (ctx.state === 'suspended') {
+                    await ctx.resume();
+                }
                 state.editor.previewAudioCtx = ctx;
                 state.editor.previewSynthCtrl = startSynthMusicNode(ctx, ctx.destination, state.editor.musicTrack, musicVol);
             }
+        }
+
+        function stopEditorPreviewMusic() {
+            if (state.editor.previewSynthCtrl) {
+                state.editor.previewSynthCtrl.stop();
+                state.editor.previewSynthCtrl = null;
+            }
+            if (state.editor.previewAudioCtx) {
+                state.editor.previewAudioCtx.close().catch(() => {});
+                state.editor.previewAudioCtx = null;
+            }
+            editorCustomAudio.pause();
+            const testBtn = document.getElementById('btn-test-music-only');
+            if (testBtn) testBtn.textContent = 'Nghe Thử Nhạc';
+        }
+
+        async function toggleEditorPlayback() {
+            if (!editorSourceVideo.src) {
+                showToast('Chưa có video để phát. Hãy quay ở Bước 1 hoặc nạp video có sẵn.', 'warning');
+                return;
+            }
+            const label = document.getElementById('editor-play-label');
+            const introEnabled = document.getElementById('ed-enable-intro').checked;
+            const fullBgMusic = document.getElementById('ed-music-full-bg').checked;
+            const segs = getActiveSegments();
+
+            // If currently playing Intro or playing Video -> Pause everything & stop preview music
+            if (state.editor.previewIntroActive || !editorSourceVideo.paused) {
+                state.editor.previewIntroActive = false;
+                state.editor.playingFullSequence = false;
+                editorSourceVideo.pause();
+                stopEditorPreviewMusic();
+                label.textContent = 'Phát Thử Bản Dựng';
+                return;
+            }
+
+            editorSourceVideo.muted = false;
+            editorSourceVideo.volume = 1.0;
+
+            // If starting from the beginning of the kept segments and Intro is checked -> Play Intro + Music first!
+            const firstStart = segs[0].start;
+            const lastEnd = segs[segs.length - 1].end;
+            const atStart = editorSourceVideo.currentTime <= firstStart + 0.15 || editorSourceVideo.currentTime >= lastEnd - 0.1;
+
+            if (introEnabled && atStart) {
+                state.editor.playingFullSequence = true;
+                state.editor.previewIntroActive = true;
+                state.editor.previewIntroStart = performance.now();
+                await startEditorPreviewMusic();
+                label.textContent = 'Tạm Dừng';
+            } else {
+                state.editor.playingFullSequence = true;
+                if (editorSourceVideo.currentTime < firstStart || editorSourceVideo.currentTime >= lastEnd) {
+                    editorSourceVideo.currentTime = firstStart;
+                }
+                if (fullBgMusic) {
+                    await startEditorPreviewMusic();
+                }
+                await editorSourceVideo.play();
+                label.textContent = 'Tạm Dừng';
+            }
+        }
+
+        async function restartEditorFullPreview() {
+            if (!editorSourceVideo.src) {
+                showToast('Chưa có video để phát. Hãy quay ở Bước 1 hoặc nạp video có sẵn.', 'warning');
+                return;
+            }
+            const segs = getActiveSegments();
+            editorSourceVideo.pause();
+            stopEditorPreviewMusic();
+            editorSourceVideo.muted = false;
+            editorSourceVideo.volume = 1.0;
+            editorSourceVideo.currentTime = segs[0].start;
+            const introEnabled = document.getElementById('ed-enable-intro').checked;
+            const fullBgMusic = document.getElementById('ed-music-full-bg').checked;
+            const label = document.getElementById('editor-play-label');
+
+            if (introEnabled) {
+                state.editor.playingFullSequence = true;
+                state.editor.previewIntroActive = true;
+                state.editor.previewIntroStart = performance.now();
+                await startEditorPreviewMusic();
+                label.textContent = 'Tạm Dừng';
+            } else {
+                state.editor.playingFullSequence = true;
+                state.editor.previewIntroActive = false;
+                if (fullBgMusic) {
+                    await startEditorPreviewMusic();
+                }
+                await editorSourceVideo.play();
+                label.textContent = 'Tạm Dừng';
+            }
+        }
+
+        function onEditorSeekBarInput(val) {
+            if (!editorSourceVideo.src) return;
+            state.editor.previewIntroActive = false;
+            state.editor.playingFullSequence = false;
+            editorSourceVideo.pause();
+            stopEditorPreviewMusic();
+            document.getElementById('editor-play-label').textContent = 'Phát Thử Bản Dựng';
+            const t = Math.max(0, Math.min(state.editor.duration, parseFloat(val)));
+            editorSourceVideo.currentTime = t;
+            updateCapcutPlayhead(t);
+            document.getElementById('ed-current-time').textContent = formatSeconds(t);
+        }
+
+        async function previewEditorIntroOnly() {
+            state.editor.playingFullSequence = false;
+            editorSourceVideo.pause();
+            state.editor.previewIntroActive = true;
+            state.editor.previewIntroStart = performance.now();
+            await startEditorPreviewMusic();
+        }
         }
 
         function stopEditorPreviewMusic() {
@@ -1802,59 +1969,45 @@
                     }
                     updateCapcutPlayhead(editorSourceVideo.currentTime);
 
-                    const vw = editorSourceVideo.videoWidth || W;
-                    const vh = editorSourceVideo.videoHeight || H;
-                    const scale = Math.min(W / vw, H / vh);
-                    const dw = vw * scale;
-                    const dh = vh * scale;
-
-                    edCtx.fillStyle = '#060913';
-                    edCtx.fillRect(0, 0, W, H);
-                    edCtx.drawImage(editorSourceVideo, (W - dw) / 2, (H - dh) / 2, dw, dh);
-                    drawEditorTextAndWatermark(edCtx, W, H);
-                } else {
-                    edCtx.fillStyle = '#070b14';
-                    edCtx.fillRect(0, 0, W, H);
-                    edCtx.fillStyle = '#64748b';
-                    edCtx.font = '600 32px Inter, sans-serif';
-                    edCtx.textAlign = 'center';
-                    edCtx.fillText('Chưa có video. Hãy quay ở Bước 1 hoặc nạp file video để chỉnh sửa.', W / 2, H / 2);
-                }
-            }
-            requestAnimationFrame(renderEditorPreviewLoop);
-        }
-        requestAnimationFrame(renderEditorPreviewLoop);
-
-        // Synth Music Generator for Export
+        // Synth Music Generator for Preview & Export
         function startSynthMusicNode(audioCtx, destNode, trackName, volumePct) {
             const masterGain = audioCtx.createGain();
-            masterGain.gain.value = (volumePct / 100) * 0.25;
+            masterGain.gain.value = Math.max(0.01, (volumePct / 100) * 0.45);
             masterGain.connect(destNode);
 
             const notes = trackName === 'lofi_chill'
                 ? [261.63, 329.63, 392.00, 493.88, 392.00, 329.63]
                 : [220.00, 261.63, 329.63, 440.00, 523.25, 659.25];
             let step = 0;
-            const interval = setInterval(() => {
+
+            const triggerNote = () => {
+                if (audioCtx.state === 'closed') return;
                 const now = audioCtx.currentTime;
                 const osc = audioCtx.createOscillator();
                 const g = audioCtx.createGain();
                 osc.type = trackName === 'lofi_chill' ? 'sine' : 'triangle';
                 osc.frequency.setValueAtTime(notes[step % notes.length], now);
                 g.gain.setValueAtTime(0.001, now);
-                g.gain.exponentialRampToValueAtTime(0.3, now + 0.04);
-                g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                g.gain.exponentialRampToValueAtTime(0.4, now + 0.04);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
                 osc.connect(g);
                 g.connect(masterGain);
                 osc.start(now);
                 osc.stop(now + 0.38);
                 step++;
-            }, trackName === 'lofi_chill' ? 450 : 260);
+            };
+
+            // Play first note immediately on click
+            triggerNote();
+            const interval = setInterval(triggerNote, trackName === 'lofi_chill' ? 450 : 260);
 
             return {
+                setVolume: (newPct) => {
+                    masterGain.gain.value = Math.max(0.001, (newPct / 100) * 0.45);
+                },
                 stop: () => {
                     clearInterval(interval);
-                    masterGain.disconnect();
+                    try { masterGain.disconnect(); } catch (_) {}
                 }
             };
         }
@@ -1893,15 +2046,24 @@
             const fullBgMusic = document.getElementById('ed-music-full-bg').checked;
             const musicVol = parseInt(document.getElementById('ed-music-vol').value, 10);
 
-            // Audio Mixing for Final Video
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            const exportAudioCtx = new AudioCtx();
+            // Audio Mixing for Final Video (keep persistent AudioContext so MediaElementSource never loses audio on subsequent exports/previews)
+            if (!state.editor.sharedExportCtx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                state.editor.sharedExportCtx = new AudioCtx();
+            }
+            const exportAudioCtx = state.editor.sharedExportCtx;
+            if (exportAudioCtx.state === 'suspended') {
+                await exportAudioCtx.resume();
+            }
             const exportDest = exportAudioCtx.createMediaStreamDestination();
 
-            // Connect Video Original Audio
+            // Connect Video Original Audio (both to export file and speaker monitor)
+            editorSourceVideo.muted = false;
+            editorSourceVideo.volume = 1.0;
             try {
                 if (!editorSourceVideo._mediaSourceNode) {
                     editorSourceVideo._mediaSourceNode = exportAudioCtx.createMediaElementSource(editorSourceVideo);
+                    editorSourceVideo._mediaSourceNode.connect(exportAudioCtx.destination);
                 }
                 editorSourceVideo._mediaSourceNode.connect(exportDest);
             } catch (_) {}
@@ -1910,15 +2072,17 @@
             let synthCtrl = null;
             if (enableMusic) {
                 if (state.editor.customAudioUrl) {
+                    editorCustomAudio.muted = false;
                     editorCustomAudio.currentTime = 0;
                     editorCustomAudio.volume = musicVol / 100;
                     try {
                         if (!editorCustomAudio._mediaSourceNode) {
                             editorCustomAudio._mediaSourceNode = exportAudioCtx.createMediaElementSource(editorCustomAudio);
+                            editorCustomAudio._mediaSourceNode.connect(exportAudioCtx.destination);
                         }
                         editorCustomAudio._mediaSourceNode.connect(exportDest);
                     } catch (_) {}
-                    editorCustomAudio.play().catch(() => {});
+                    await editorCustomAudio.play().catch(() => {});
                 } else {
                     synthCtrl = startSynthMusicNode(exportAudioCtx, exportDest, state.editor.musicTrack, musicVol);
                 }
@@ -1941,7 +2105,10 @@
             recorder.onstop = () => {
                 if (synthCtrl) synthCtrl.stop();
                 editorCustomAudio.pause();
-                exportAudioCtx.close().catch(() => {});
+                try {
+                    if (editorSourceVideo._mediaSourceNode) editorSourceVideo._mediaSourceNode.disconnect(exportDest);
+                    if (editorCustomAudio._mediaSourceNode) editorCustomAudio._mediaSourceNode.disconnect(exportDest);
+                } catch (_) {}
 
                 const finalBlob = new Blob(chunks, { type: mimeType || 'video/webm' });
                 const finalUrl = URL.createObjectURL(finalBlob);
